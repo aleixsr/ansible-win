@@ -199,8 +199,8 @@ Vegeu [Software opcional](docs/DISSENY.md#software-opcional) i
 ## Què ajusta
 
 Explorador de fitxers, barra de tasques, aparença, privadesa, ratolí i touchpad,
-mode desenvolupador i l'acció en tancar la tapa del portàtil. També treu el
-bloatware de Windows 11 i evita que torni.
+mode desenvolupador, la Command Palette de PowerToys i l'acció en tancar la tapa
+del portàtil. També treu el bloatware de Windows 11 i evita que torni.
 
 Tot surt de la secció `system:` i `debloat:` de [`config.yml`](config.yml). El
 raonament de cada ajust és a **[docs/AJUSTOS.md](docs/AJUSTOS.md)**; el del

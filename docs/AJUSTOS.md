@@ -31,6 +31,7 @@ de `system:` va marcat al `config.yml`:
 | `appearance` | `[win]` |
 | `privacy` | `[win]` |
 | `developer` | `[win]` |
+| `command_palette` | `[win]` |
 
 El rol `desktop` del Mac toca escriptori, Dock, hot corners, trackpad i teclat.
 A Windows no hi ha ni Dock ni hot corners, i la resta de blocs són decisions
@@ -118,6 +119,44 @@ desconnectis i tornis a connectar el dispositiu, o reiniciïs.** Si et queda al
 revés, canvia el booleà i torna a executar `.\run.ps1 -Roles system`.
 
 ### Ajustos de desenvolupament
+
+
+### PowerToys Command Palette — `[win]`
+
+
+La Command Palette de PowerToys és el llançador de tasques que ocupa el lloc del
+rol `karabiner` del Mac. Està pensat per obrir-se amb **Win+Espai**, però Windows
+es reserva aquesta combinació per canviar d'idioma d'entrada: pel camí normal de
+dreceres no hi arriba mai, encara que es configuri.
+
+El que ho desencalla és el **ganxo de teclat de baix nivell**: amb
+`UseLowLevelGlobalHotkey` activat, l'app intercepta la tecla abans que el
+sistema, i una combinació reservada com Win+Espai sí que dispara el llançador.
+
+```yaml
+system:
+  command_palette:
+    use_low_level_hook: true
+    hotkey:
+      win: true
+      ctrl: false
+      alt: false
+      shift: false
+      key: space
+```
+
+Els ajustos viuen dins del paquet MSIX de l'app
+(`%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState\settings.json`),
+que només apareix quan l'app s'ha obert un cop. Com al Windows Terminal, el rol
+**fusiona** només les claus que declara i respecta la resta: l'app reescriu
+claus pròpies i sobreescriure el fitxer sencer no convergiria mai. Si el fitxer
+canvia, se'n desa una còpia a `settings.json.ansible-win.bak` i es reinicia
+l'app perquè la drecera enganxi.
+
+`key` és el nom de la tecla en text (`space`, `a`, `f5`…); el rol el tradueix
+al codi numèric que desa l'app (`Get-VirtualKeyCode`, a `roles/system`). Si el
+nom no existeix, el run s'atura i llista els vàlids, en comptes de deixar-hi una
+drecera trencada.
 
 
 ### Energia: treballar amb la tapa tancada

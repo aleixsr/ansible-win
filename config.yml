@@ -916,6 +916,21 @@ system:
     enable_developer_mode: true
     enable_long_paths: true
     enable_openssh_server: false
+  command_palette:
+    # [win] PowerToys Command Palette (= rol karabiner del Mac, que a Windows
+    # s'ha cobert amb PowerToys). Windows es reserva Win+Espai per canviar
+    # d'idioma, i per això la drecera no hi arriba pel camí normal: cal que
+    # l'app faci servir un ganxo de teclat de baix nivell. Amb el ganxo activat,
+    # una combinació reservada com Win+Espai sí que dispara el llançador.
+    use_low_level_hook: true
+    # 'key' és el nom de la tecla; el rol el tradueix al codi numèric que desa
+    # l'app. Si el nom no existeix, el run s'atura i llista els que hi ha.
+    hotkey:
+      win: true
+      ctrl: false
+      alt: false
+      shift: false
+      key: space
   power:
     # Que fa el portatil en tancar la tapa. Valors de powercfg LIDACTION:
     #   0 = no facis res   1 = suspen   2 = hiberna   3 = apaga

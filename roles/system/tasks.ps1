@@ -53,6 +53,35 @@ function Set-Tweak {
     }
 }
 
+<#
+.SYNOPSIS
+    Tradueix un nom de tecla ("space", "a", "f5"...) al codi virtual de Windows.
+.DESCRIPTION
+    La Command Palette desa la drecera amb un codi numeric. Per poder escriure-la
+    al config.yml amb un nom llegible cal aquesta taula. Si el nom no hi es,
+    s'atura i els llista, en comptes de deixar una drecera trencada.
+#>
+function Get-VirtualKeyCode {
+    param([Parameter(Mandatory)][string]$Key)
+
+    $k = $Key.Trim().ToLowerInvariant()
+
+    $taula = @{
+        'space' = 0x20; 'enter' = 0x0D; 'tab' = 0x09; 'escape' = 0x1B; 'esc' = 0x1B
+        'backspace' = 0x08; 'delete' = 0x2E; 'del' = 0x2E; 'insert' = 0x2D
+        'home' = 0x24; 'end' = 0x23; 'pageup' = 0x21; 'pagedown' = 0x22
+        'left' = 0x25; 'up' = 0x26; 'right' = 0x27; 'down' = 0x28
+    }
+    for ($i = 0; $i -lt 26; $i++) { $taula[[string][char](0x61 + $i)] = 0x41 + $i }  # a-z
+    for ($i = 0; $i -lt 10; $i++) { $taula["$i"] = 0x30 + $i }                       # 0-9
+    for ($i = 1; $i -le 24; $i++) { $taula["f$i"] = 0x6F + $i }                      # f1-f24
+
+    if (-not $taula.ContainsKey($k)) {
+        throw "tecla desconeguda al config.yml: '$Key'. Valids: $((($taula.Keys | Sort-Object) -join ', '))"
+    }
+    return $taula[$k]
+}
+
 # -----------------------------------------------------------------------------
 # Explorador de fitxers
 # -----------------------------------------------------------------------------
@@ -423,6 +452,88 @@ if ($dv) {
             } catch {
                 Write-TaskResult -Task 'OpenSSH Server' -Status 'failed' -Message $_.Exception.Message
             }
+        }
+    }
+}
+
+# -----------------------------------------------------------------------------
+# PowerToys Command Palette
+# -----------------------------------------------------------------------------
+# [win] Windows es reserva Win+Espai per canviar d'idioma. La drecera de la
+# Command Palette no hi arriba pel camí normal: cal que l'app faci servir un
+# ganxo de teclat de baix nivell (UseLowLevelGlobalHotkey). Amb el ganxo
+# activat, una combinació reservada com Win+Espai sí que dispara el llançador.
+#
+# El fitxer viu dins del paquet MSIX i només apareix quan l'app s'ha obert un
+# cop. Com al Windows Terminal, es FUSIONA en comptes de sobreescriure: l'app
+# reescriu claus pròpies i sobreescriure'l sencer no convergiria mai.
+$cp = $sys.command_palette
+$cpNeedsRestart = $false
+if ($cp) {
+    $cpSettings = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState\settings.json'
+
+    if (-not (Test-Path -LiteralPath $cpSettings)) {
+        Write-TaskResult -Task 'Command Palette' -Status 'skipped' `
+            -Message 'PowerToys Command Palette no instal·lat (o no obert mai)' -NotApplicable
+    } else {
+        try {
+            $current = Get-Content -LiteralPath $cpSettings -Raw -Encoding UTF8 | ConvertFrom-Json
+
+            $desired = [ordered]@{}
+            if ($null -ne $cp.use_low_level_hook) {
+                $desired['UseLowLevelGlobalHotkey'] = [bool]$cp.use_low_level_hook
+            }
+            if ($cp.hotkey) {
+                $hk = $cp.hotkey
+                $desired['Hotkey'] = [ordered]@{
+                    win   = [bool]$hk.win
+                    ctrl  = [bool]$hk.ctrl
+                    alt   = [bool]$hk.alt
+                    shift = [bool]$hk.shift
+                    code  = Get-VirtualKeyCode -Key $hk.key
+                    key   = ''
+                }
+            }
+
+            $before = $current | ConvertTo-Json -Depth 32
+            foreach ($kv in $desired.GetEnumerator()) {
+                $existing = $current.PSObject.Properties[$kv.Key]
+                if ($existing) {
+                    $existing.Value = $kv.Value
+                } else {
+                    $current | Add-Member -NotePropertyName $kv.Key -NotePropertyValue $kv.Value
+                }
+            }
+            $after = $current | ConvertTo-Json -Depth 32
+
+            if ($before -eq $after) {
+                Write-TaskResult -Task 'Command Palette' -Status 'ok' -Message $cpSettings
+            } elseif ($checkMode) {
+                Write-TaskResult -Task 'Command Palette' -Status 'changed' -Message "ajustaria $cpSettings"
+            } else {
+                $bak = "$cpSettings.ansible-win.bak"
+                if (-not (Test-Path -LiteralPath $bak)) {
+                    Copy-Item -LiteralPath $cpSettings -Destination $bak -Force
+                }
+                Set-Content -LiteralPath $cpSettings -Value $after -Encoding UTF8 -NoNewline
+                $cpNeedsRestart = $true
+                Write-TaskResult -Task 'Command Palette' -Status 'changed' -Message $cpSettings
+            }
+        } catch {
+            Write-TaskResult -Task 'Command Palette' -Status 'failed' -Message $_.Exception.Message
+        }
+    }
+
+    if ($cpNeedsRestart -and -not $checkMode) {
+        try {
+            Write-Info 'Reiniciant la Command Palette perquè la drecera enganxi...'
+            Get-Process -Name 'Microsoft.CmdPal.UI' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Milliseconds 800
+            Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\Microsoft.CommandPalette_8wekyb3d8bbwe!App'
+            Write-Info 'Command Palette reiniciada.'
+        } catch {
+            Write-Info "No s'ha pogut reiniciar la Command Palette: $($_.Exception.Message)"
+            Write-Info 'Fes-ho a mà des de la safata del sistema de PowerToys.'
         }
     }
 }

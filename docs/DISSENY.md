@@ -278,7 +278,7 @@ realment no siguin a cap gestor.
 | Login Items (`osascript`) | `HKCU\...\CurrentVersion\Run` |
 | `~/.zshrc` | perfil de PowerShell |
 | `roles/desktop` | `roles/system` |
-| `roles/karabiner` | sense rèplica: s'instal·la PowerToys |
+| `roles/karabiner` | sense rèplica: s'instal·la PowerToys (i es configura la Command Palette) |
 
 Les categories són les mateixes, fusionant els parells `packages<x>` +
 `casks<x>` perquè a Windows no existeix la distinció fórmula/cask de Homebrew:
@@ -292,3 +292,9 @@ El rol `karabiner` del Mac no té rèplica a propòsit: les seves modificacions
 ISO…) són precisament per fer que el Mac es comporti com un Windows. Aquí
 s'instal·la **PowerToys**, que és on viu el Keyboard Manager si algun dia cal
 remapejar res.
+
+El que sí que s'hi acosta és el bloc `system.command_palette`: la **Command
+Palette** de PowerToys fa de llançador de tasques i el rol li fixa la drecera
+(Win+Espai) al `settings.json` del paquet MSIX. Com que Windows es reserva
+Win+Espai per canviar d'idioma, cal activar-hi el ganxo de teclat de baix nivell
+perquè la drecera arribi a disparar.
