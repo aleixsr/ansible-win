@@ -539,6 +539,68 @@ if ($cp) {
 }
 
 # -----------------------------------------------------------------------------
+# Neteja diferencial de dreceres noves a l'escriptori
+# -----------------------------------------------------------------------------
+# Quan s'instal·la una app, l'instal·lador sol deixar una drecera a l'escriptori.
+# A cada run esborrem només les dreceres (.lnk) que NO hi eren al run anterior,
+# tant a l'escriptori de l'usuari com al públic. La llista de \"conegudes\" es
+# desa a %LOCALAPPDATA%\ansible-win\desktop-shortcuts.json.
+#
+# Per què no amagar totes les icones amb HideIcons (el que fem a explorer.hide_-
+# desktop_icons)? Perquè això és una altra cosa: volem que l'usuari pugui tenir
+# les seves dreceres manuals però que les noves que apareguin soles desapareguin.
+$desktopCleanup = $sys.desktop_cleanup
+if ($desktopCleanup -and $desktopCleanup.enabled) {
+    $manifestDir = Join-Path $env:LOCALAPPDATA 'ansible-win'
+    $manifestPath = Join-Path $manifestDir 'desktop-shortcuts.json'
+
+    $desktopPaths = @(
+        [Environment]::GetFolderPath('Desktop'),
+        [Environment]::GetFolderPath('CommonDesktopDirectory')
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+
+    $current = @()
+    foreach ($d in $desktopPaths) {
+        $current += @(Get-ChildItem -LiteralPath $d -Filter '*.lnk' -ErrorAction SilentlyContinue |
+                      Select-Object -ExpandProperty FullName)
+    }
+
+    $known = @()
+    if (Test-Path -LiteralPath $manifestPath) {
+        try {
+            $known = @(Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        } catch { }
+    }
+
+    $newFiles = @($current | Where-Object { $known -notcontains $_ })
+
+    if ($newFiles.Count -eq 0) {
+        Write-TaskResult -Task 'neteja dreceres escriptori' -Status 'ok' -Message 'cap drecera nova'
+    } elseif ($checkMode) {
+        Write-TaskResult -Task 'neteja dreceres escriptori' -Status 'changed' `
+            -Message \"$($newFiles.Count) noves: $(($newFiles | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')\"
+    } else {
+        $esborrats = 0
+        foreach ($f in $newFiles) {
+            try {
+                Remove-Item -LiteralPath $f -Force -ErrorAction Stop
+                $esborrats++
+            } catch { }
+        }
+        Write-TaskResult -Task 'neteja dreceres escriptori' -Status 'changed' `
+            -Message \"$esborrats esborrades de $($newFiles.Count) noves\"
+    }
+
+    # Desem l'estat actual per al proper run (en --check no toquem el manifest).
+    if (-not $checkMode) {
+        if (-not (Test-Path -LiteralPath $manifestDir)) {
+            New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+        }
+        $current | ConvertTo-Json -Depth 1 | Set-Content -LiteralPath $manifestPath -Encoding UTF8 -NoNewline
+    }
+}
+
+# -----------------------------------------------------------------------------
 # Reinici de l'explorador perquè els canvis siguin visibles
 # -----------------------------------------------------------------------------
 if ($explorerNeedsRestart -and -not $checkMode) {

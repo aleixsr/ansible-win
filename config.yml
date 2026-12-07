@@ -289,6 +289,10 @@ packages:
     home: https://github.com/muquit/mailsend-go
     desc: "Envia correu des de la línia d'ordres per provar SMTP, relays i autenticació."
     name: mailsend-go
+    # winget 1.30 té un bug amb el hardlink del paquet portable (0x8a150052).
+    # Scoop l'instal·la sense problemes, així que el fem servir de preferent.
+    provider: scoop
+    scoop: mailsend-go
     winget: muquit.mailsend-go
     mac: swaks
   - id: tcping
@@ -896,6 +900,10 @@ system:
     show_full_path_in_title: true
     expand_to_open_folder: true
     disable_recent_files: false
+  desktop_cleanup:
+    # Esborra només les dreceres (.lnk) que hagin aparegut després del darrer run.
+    # Les dreceres que ja hi eren abans no es toquen. Estat: %LOCALAPPDATA%\ansible-win\desktop-shortcuts.json
+    enabled: true
   taskbar:
     align_left: true
     hide_search_box: true

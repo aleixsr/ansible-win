@@ -55,7 +55,7 @@ Grup `networking`. 8 aplicacions.
 | <a id="app-mtr"></a>**[WinMTR](https://github.com/White-Tiger/WinMTR)** | traceroute i ping alhora, en continu: ensenya en quin salt es perden els paquets. | choco |  |
 | <a id="app-nmap"></a>**[Nmap](https://nmap.org)** | Descoberta de xarxa i escaneig de ports i serveis. | winget |  |
 | <a id="app-speedtest"></a>**[Speedtest CLI](https://www.speedtest.net/apps/cli)** | Speedtest d'Ookla per a la terminal, per deixar-ne constància en un log. | winget |  |
-| <a id="app-swaks"></a>**[mailsend-go](https://github.com/muquit/mailsend-go)** | Envia correu des de la línia d'ordres per provar SMTP, relays i autenticació. | winget |  |
+| <a id="app-swaks"></a>**[mailsend-go](https://github.com/muquit/mailsend-go)** | Envia correu des de la línia d'ordres per provar SMTP, relays i autenticació. | scoop | winget 1.30 té un bug amb el hardlink del paquet portable; scoop funciona bé. |
 | <a id="app-tcping"></a>**[tcping](https://www.elifulkerson.com/projects/tcping.php)** | Ping contra un port TCP. Per quan l'ICMP està bloquejat, que és gairebé sempre. | choco |  |
 | <a id="app-wget"></a>**[wget](https://eternallybored.org/misc/wget/)** | Descàrregues no interactives, amb reintents i recursivitat. | winget |  |
 
@@ -414,7 +414,7 @@ Serveix per comprovar d'un cop d'ull que cap app del Mac s'ha quedat pel camí.
 | `nmap` | [Nmap](https://nmap.org) | Descoberta de xarxa i escaneig de ports i serveis. | `Insecure.Nmap` | `nmap` | — |
 | `rustscan` | [RustScan](https://github.com/bee-san/RustScan) | Escàner de ports molt ràpid; encadena amb Nmap per al detall. | `bee-san.RustScan` | — | — |
 | `speedtest` | [Speedtest CLI](https://www.speedtest.net/apps/cli) | Speedtest d'Ookla per a la terminal, per deixar-ne constància en un log. | `Ookla.Speedtest.CLI` | `speedtest` | — |
-| `swaks` | [mailsend-go](https://github.com/muquit/mailsend-go) | Envia correu des de la línia d'ordres per provar SMTP, relays i autenticació. | `muquit.mailsend-go` | — | — |
+| `swaks` | [mailsend-go](https://github.com/muquit/mailsend-go) | Envia correu des de la línia d'ordres per provar SMTP, relays i autenticació. | `muquit.mailsend-go` (bug hardlink, preferir scoop) | — | `mailsend-go` |
 | `tcping` | [tcping](https://www.elifulkerson.com/projects/tcping.php) | Ping contra un port TCP. Per quan l'ICMP està bloquejat, que és gairebé sempre. | — | `tcping` | — |
 | `wget` | [wget](https://eternallybored.org/misc/wget/) | Descàrregues no interactives, amb reintents i recursivitat. | `JernejSimoncic.Wget` | `wget` | — |
 

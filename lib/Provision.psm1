@@ -987,6 +987,35 @@ function Resolve-PackageProvider {
 
 <#
 .SYNOPSIS
+    Cert si un paquet winget és d'àmbit d'usuari (portable, wix a LocalAppData).
+.DESCRIPTION
+    Els paquets winget amb instal·lador 'portable' o 'wix' no van a Program Files
+    sinó a %LOCALAPPDATA%\Microsoft\WinGet\Packages\... i per tant NO necessiten
+    elevació. Intentar-les actualitzar des d'un context elevat dona error
+    -1978335107 ("No se permite la operación solicitada desde un contexto de
+    administrador en paquetes instalados dentro del ámbito de usuario").
+#>
+function Test-WingetUserScope {
+    param([Parameter(Mandatory)][string]$Id)
+
+    # Cache per no repetir la consulta per al mateix paquet en el mateix run.
+    if (-not $script:WingetUserScopeCache) { $script:WingetUserScopeCache = @{} }
+    if ($script:WingetUserScopeCache.ContainsKey($Id)) {
+        return $script:WingetUserScopeCache[$Id]
+    }
+
+    $result = $false
+    try {
+        $out = & winget show --id $Id 2>&1 | Out-String
+        if ($out -match 'Tipo de instalador:\s*(portable|wix)') { $result = $true }
+    } catch { }
+
+    $script:WingetUserScopeCache[$Id] = $result
+    return $result
+}
+
+<#
+.SYNOPSIS
     Instal·la (o actualitza) una entrada del catàleg de paquets de forma idempotent.
 .DESCRIPTION
     Escriu el resultat com a tasca Ansible. Mai llança: els errors es reporten com
@@ -1045,12 +1074,16 @@ function Install-CatalogPackage {
         return
     }
 
-    # Falta instal·lar-lo de debo. winget, choco i els installers baixats per URL
-    # escriuen a Program Files i al registre de maquina: sense privilegis obririen
-    # un UAC per paquet. Scoop no (viu tot al perfil d'usuari) i els MSIX de la
-    # Store tampoc (son per usuari i elevats fallen). Els que si que en necessiten
-    # els apuntem i els fa la passada elevada, tots de cop.
+    # Falta instal·lar-lo de debo. winget, choco i els instal·ladors baixats per URL
+    # escriuen a Program Files i al registre de màquina: sense privilegis obririen
+    # un UAC per paquet. Scoop no (viu tot al perfil d'usuari), els MSIX de la
+    # Store tampoc, i els paquets winget 'portable'/'wix' van a LocalAppData i
+    # tampoc no necessiten admin. Els que sí que en necessiten els apuntem i els
+    # fa la passada elevada, tots de cop.
     $userScope = ($resolved.Provider -eq 'scoop') -or ($Package.source -eq 'msstore')
+    if (-not $userScope -and $resolved.Provider -eq 'winget') {
+        $userScope = Test-WingetUserScope -Id $resolved.Id
+    }
     $needsAdmin = (-not $userScope) -and (-not (Test-Elevated))
 
     if ($needsAdmin) { Register-AdminWork -Task $label }
@@ -1075,7 +1108,7 @@ function Install-CatalogPackage {
         if ($Package.args) { $extra = @($Package.args) }
         # `winget upgrade` d'una cosa que no tens falla amb "no installed package
         # found". El verb ha de dependre de si hi es, no de si hem dit -Upgrade:
-        # si no, un -Upgrade en una maquina nova peta a cada paquet que falti.
+        # si no, un -Upgrade en una màquina nova peta a cada paquet que falti.
         Install-ProviderPackage -Provider $resolved.Provider -Id $resolved.Id `
             -Scope $Package.scope -Source $Package.source -UrlSpec $Package.url `
             -ExtraArgs $extra -Upgrade:($Upgrade -and $alreadyThere)
