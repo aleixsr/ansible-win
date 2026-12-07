@@ -405,6 +405,58 @@ if ($pw) {
 }
 
 # -----------------------------------------------------------------------------
+# Hora i zona horària  (cal admin)
+# -----------------------------------------------------------------------------
+# Les VPN i els MDM de client poden canviar la zona horària sense avisar. Si la
+# config declara una zona, la fixem i sincronitzem el rellotge amb w32tm.
+$tm = $sys.time
+if ($tm) {
+    if ($tm.timezone) {
+        $targetTz = "$($tm.timezone)".Trim()
+        $currentTz = (& tzutil /g) -join ' '
+        $currentTz = $currentTz.Trim()
+
+        if ($currentTz -eq $targetTz) {
+            Write-TaskResult -Task 'zona horària' -Status 'ok' -Message $targetTz
+        } elseif (-not (Test-Elevated) -and -not $checkMode) {
+            Register-AdminWork -Task 'zona horària'
+            Write-TaskResult -Task 'zona horària' -Status 'skipped' -Message 'cal admin: es fara al bloc elevat del final'
+        } elseif ($checkMode) {
+            Write-TaskResult -Task 'zona horària' -Status 'changed' -Message "$currentTz -> $targetTz"
+        } else {
+            try {
+                $r = Invoke-NativeCommand -FilePath 'tzutil' -Arguments @('/s', $targetTz)
+                if ($r.ExitCode -ne 0) { throw "tzutil /s ha fallat: $($r.Output.Trim())" }
+                Write-TaskResult -Task 'zona horària' -Status 'changed' -Message "$currentTz -> $targetTz"
+            } catch {
+                Write-TaskResult -Task 'zona horària' -Status 'failed' -Message $_.Exception.Message
+            }
+        }
+    }
+
+    if ($tm.resync) {
+        # Forçar resync. Si el servei Windows Time està aturat, l'aixequem primer.
+        Invoke-AdminWork -Task 'sincronització NTP' -AlreadyDone { $false } -Action {
+            try {
+                if ($checkMode) {
+                    Write-TaskResult -Task 'sincronització NTP' -Status 'changed' -Message 'w32tm /resync'
+                } else {
+                    $svc = Get-Service -Name W32Time -ErrorAction SilentlyContinue
+                    if ($svc -and $svc.Status -ne 'Running') {
+                        Start-Service W32Time -ErrorAction Stop
+                    }
+                    $r = Invoke-NativeCommand -FilePath 'w32tm' -Arguments @('/resync', '/nowait')
+                    if ($r.ExitCode -ne 0) { throw "w32tm /resync ha fallat: $($r.Output.Trim())" }
+                    Write-TaskResult -Task 'sincronització NTP' -Status 'changed' -Message 'resync encuat'
+                }
+            } catch {
+                Write-TaskResult -Task 'sincronització NTP' -Status 'failed' -Message $_.Exception.Message
+            }
+        }
+    }
+}
+
+# -----------------------------------------------------------------------------
 # Desenvolupament  (cal admin)
 # -----------------------------------------------------------------------------
 $dv = $sys.developer

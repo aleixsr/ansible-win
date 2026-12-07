@@ -904,6 +904,14 @@ system:
     # Esborra només les dreceres (.lnk) que hagin aparegut després del darrer run.
     # Les dreceres que ja hi eren abans no es toquen. Estat: %LOCALAPPDATA%\ansible-win\desktop-shortcuts.json
     enabled: true
+  time:
+    # Nom de la zona horària de Windows (llista: tzutil /l). Cal admin.
+    # Un portàtil que viatja de copro més canviat de zona amb una VPN o un MDM
+    # i et deixa el rellotge malament: millor deixar-la fixada.
+    timezone: Romance Standard Time
+    # Sincronitza el rellotge amb el servidor NTP configurat (per defecte
+    # time.windows.com). Serveis Windows Time ha d'estar actiu (default).
+    resync: true
   taskbar:
     align_left: true
     hide_search_box: true
